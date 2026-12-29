@@ -78,9 +78,19 @@ def extract_text_from_image(image_path: str) -> str:
 
    
     print(f"[OCR] Gorsel okunuyor: {image_path}")
-    reader = easyocr.Reader(["en"])
+    reader = easyocr.Reader(["en", "tr"])
     result = reader.readtext(image_path, detail=0, paragraph=True)
     return " ".join(result)
+
+# Glutensiz oldugunu acikca belirten ifadeler (override -> RISK YOK)
+GLUTEN_FREE_PHRASES = [
+    "gluten free", "gluten-free", "glutenfree",
+    "no gluten", "without gluten", "free from gluten",
+    "glutensiz", "glütensiz",
+    "gluten icermez", "gluten içermez",
+    "gluten yoktur", "gluten yok",
+    "colyak hastalari icin uygun", "çölyak hastaları için uygun",
+]
 
 # Gluten iceren bilesenler (Ingilizce + Turkce)
 # Kelime sinirlariyla aratacagiz, false-positive olmasin diye.
@@ -342,7 +352,11 @@ def predict_hybrid(ocr_text: str, model) -> None:
     clean_input = clean_text(ocr_text)
     if not clean_input:
         print("UYARI: Gorselden hicbir yazi okunamadi. Daha net bir fotograf dene.")
-        return
+        return {
+            "sonuc": "BILINMIYOR",
+            "aciklama": "Gorselden okunabilir yazi tespit edilemedi.",
+            "bulunanlar": []
+        }
 
     # 1) Kural: glutensiz iddiasi var mi?
     is_gf_claim = find_gluten_free_claim(ocr_text)
